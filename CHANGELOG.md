@@ -3,6 +3,20 @@
 Versions from 2.0.0 on are this project's own. The one earlier tag, `v1.4.0-ecmsi.1`, carried the
 original project's version number and is superseded.
 
+## [2.3.0] - 2026-11-30
+
+### Added
+
+- **Tool annotations on every tool.** Taken from the original project's commit `58fea3c` (their
+  1.18.2), reviewed line by line: every tool now advertises `readOnlyHint`, `destructiveHint`,
+  `idempotentHint` and `openWorldHint` from the shared constants in `src/tools/annotations.ts`, so
+  clients no longer have to treat a read tool as a possible write. 64 tools are read-only, 12 writes
+  are additive (creates, notes, additions) and 14 are destructive (updates, deletes, bundling, closing
+  an adjustment, and `cw_create_time_entry`, which may patch ticket email flags).
+- A test asserts the annotations agree with the write-mode gate on every tool: anything the gate
+  keeps in read-only mode must say `readOnlyHint: true`, and nothing else may. A tool named like a
+  read but annotated as a write, or the reverse, now fails the build.
+
 ## [2.2.0] - 2026-11-25
 
 ### Added
