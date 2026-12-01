@@ -22,6 +22,7 @@ const ENV_KEYS = [
   "MCP_HTTP_HOST",
   "MCP_TRUST_PROXY",
   "MCP_RATE_LIMIT_PER_MINUTE",
+  "MCP_SSE_KEEPALIVE_SECONDS",
   "AUTH_MODE",
   "MCP_TRANSPORT",
   "MCP_OAUTH_ENABLED",
@@ -52,6 +53,9 @@ function useBearerEnv(): void {
   delete process.env.MCP_OAUTH_ENABLED;
   delete process.env.MCP_TRUST_PROXY;
   delete process.env.MCP_RATE_LIMIT_PER_MINUTE;
+  // These tests read the body as one JSON document; the keepalive framing
+  // (SSE) is covered in http-sse-keepalive.test.ts.
+  process.env.MCP_SSE_KEEPALIVE_SECONDS = "0";
   process.env.MCP_BEARER_TOKEN = TOKEN;
   process.env.MCP_HTTP_HOST = "127.0.0.1";
   process.env.MCP_HTTP_PORT = "0";

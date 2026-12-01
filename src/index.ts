@@ -39,6 +39,11 @@
  *   MCP_TRUST_PROXY             - Set to "1" when a reverse proxy sets
  *                                 X-Forwarded-For, so the rate limiter sees the
  *                                 real client address.
+ *   MCP_SSE_KEEPALIVE_SECONDS   - Seconds between SSE comment lines written while
+ *                                 a tool call runs over HTTP, so a proxy with an
+ *                                 idle timeout (Cloudflare: 100 s) does not cut
+ *                                 long calls. Default 25; 0 disables it and answers
+ *                                 each call with one JSON body (pre-2.4.0 behaviour).
  *
  * HTTP refuses to start unless at least one of MCP_S2S_SECRET,
  * MCP_BEARER_TOKEN or MCP_OAUTH_ENABLED=true is configured, or
@@ -86,6 +91,7 @@ import {
   describeHttpAuth,
   getClientIp,
   parseRateLimitPerMinute,
+  parseSseKeepaliveSeconds,
   resolveHttpAuthConfig,
   verifyBearerHeader,
   type HttpAuthConfig,
@@ -193,8 +199,10 @@ export async function startHttpTransport(): Promise<HttpServer> {
   const trustProxy = process.env.MCP_TRUST_PROXY === "1";
 
   let rateLimitPerMinute: number;
+  let sseKeepaliveSeconds: number;
   try {
     rateLimitPerMinute = parseRateLimitPerMinute(process.env.MCP_RATE_LIMIT_PER_MINUTE);
+    sseKeepaliveSeconds = parseSseKeepaliveSeconds(process.env.MCP_SSE_KEEPALIVE_SECONDS);
   } catch (err) {
     console.error(`Refusing to start: ${err instanceof Error ? err.message : String(err)}`);
     process.exit(1);
@@ -422,9 +430,17 @@ export async function startHttpTransport(): Promise<HttpServer> {
         // MCP handler
         // ------------------------------------------------------------------
         const server = createMcpServer(configOverride, { writeMode });
+        // With a keepalive, a POST is answered as text/event-stream and the SDK
+        // writes an SSE comment line (": keepalive") every interval while the
+        // tool runs, so a proxy with an idle timeout (Cloudflare: 100 s) keeps
+        // the connection open. SSE clients ignore comment lines. The timer is
+        // armed per event stream and cleared when it ends, so JSON answers
+        // (/health, 401, 429, parse errors) never carry one. 0 keeps the
+        // pre-2.4.0 behaviour: one JSON body when the call ends.
         const transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: undefined,
-          enableJsonResponse: true,
+          enableJsonResponse: sseKeepaliveSeconds === 0,
+          keepAliveMs: sseKeepaliveSeconds * 1000,
         });
 
         res.on("close", () => {
@@ -470,7 +486,8 @@ export async function startHttpTransport(): Promise<HttpServer> {
       console.error(`HTTP client authentication: ${describeHttpAuth(auth)}`);
       console.error(
         `Write mode: ${writeMode}; rate limit: ${rateLimitPerMinute > 0 ? `${rateLimitPerMinute}/min per client` : "off"}` +
-          `${trustProxy ? " (X-Forwarded-For trusted)" : ""}`,
+          `${trustProxy ? " (X-Forwarded-For trusted)" : ""}` +
+          `; SSE keepalive: ${sseKeepaliveSeconds > 0 ? `every ${sseKeepaliveSeconds} s` : "off (JSON responses)"}`,
       );
       resolve();
     });

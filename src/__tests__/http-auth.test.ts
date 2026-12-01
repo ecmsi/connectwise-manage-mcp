@@ -18,6 +18,7 @@ import {
   getClientIp,
   parseBearerToken,
   parseRateLimitPerMinute,
+  parseSseKeepaliveSeconds,
   resolveHttpAuthConfig,
   safeEqual,
   verifyBearerHeader,
@@ -222,5 +223,15 @@ describe("rate limiter", () => {
     expect(parseRateLimitPerMinute("30")).toBe(30);
     expect(() => parseRateLimitPerMinute("-1")).toThrow(/non-negative/);
     expect(() => parseRateLimitPerMinute("lots")).toThrow(/non-negative/);
+  });
+
+  it("parses MCP_SSE_KEEPALIVE_SECONDS", () => {
+    expect(parseSseKeepaliveSeconds(undefined)).toBe(25);
+    expect(parseSseKeepaliveSeconds("")).toBe(25);
+    expect(parseSseKeepaliveSeconds("0")).toBe(0);
+    expect(parseSseKeepaliveSeconds("1")).toBe(1);
+    expect(() => parseSseKeepaliveSeconds("-1")).toThrow(/non-negative/);
+    expect(() => parseSseKeepaliveSeconds("2.5")).toThrow(/non-negative/);
+    expect(() => parseSseKeepaliveSeconds("soon")).toThrow(/non-negative/);
   });
 });

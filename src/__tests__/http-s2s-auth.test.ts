@@ -50,6 +50,7 @@ const ENV_KEYS = [
   "AUTH_MODE",
   "MCP_TRANSPORT",
   "MCP_OAUTH_ENABLED",
+  "MCP_SSE_KEEPALIVE_SECONDS",
   "CW_MANAGE_COMPANY_ID",
   "CW_MANAGE_PUBLIC_KEY",
   "CW_MANAGE_PRIVATE_KEY",
@@ -108,6 +109,9 @@ function assertNoSecrets(text: string): void {
 }
 
 function useCredentialEnv(): void {
+  // These tests read the body as one JSON document; the keepalive framing
+  // (SSE) is covered in http-sse-keepalive.test.ts.
+  process.env.MCP_SSE_KEEPALIVE_SECONDS = "0";
   process.env.CW_MANAGE_COMPANY_ID = ENV_COMPANY;
   process.env.CW_MANAGE_PUBLIC_KEY = ENV_PUBLIC;
   process.env.CW_MANAGE_PRIVATE_KEY = ENV_PRIVATE;

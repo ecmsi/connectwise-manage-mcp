@@ -260,6 +260,21 @@ export function parseRateLimitPerMinute(value: string | undefined, fallback = 12
   return n;
 }
 
+/**
+ * MCP_SSE_KEEPALIVE_SECONDS: seconds between SSE comment lines written while
+ * a tool call runs over HTTP, so a proxy with an idle timeout does not cut a
+ * long call. Default 25; 0 disables the keepalive and the server answers each
+ * call with one JSON body, as it did before 2.4.0.
+ */
+export function parseSseKeepaliveSeconds(value: string | undefined, fallback = 25): number {
+  if (value === undefined || value.trim() === "") return fallback;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0) {
+    throw new Error(`MCP_SSE_KEEPALIVE_SECONDS must be a non-negative integer, got ${JSON.stringify(value)}`);
+  }
+  return n;
+}
+
 /** One JSON line on stderr. Callers pass only non-secret fields. */
 export function auditLog(event: string, fields: Record<string, unknown> = {}): void {
   console.error(JSON.stringify({ event, ts: new Date().toISOString(), ...fields }));

@@ -18,6 +18,9 @@ cw-mcp.example.com {
 		reverse_proxy 127.0.0.1:3101 {
 			# The server's own per-request timeout is 30 s; tool calls that page
 			# through ConnectWise can run longer than a default proxy timeout.
+			# Long calls arrive as text/event-stream with a keepalive comment every
+			# MCP_SSE_KEEPALIVE_SECONDS; Caddy flushes that content type at once,
+			# so no flush_interval is needed.
 			transport http {
 				response_header_timeout 120s
 			}
