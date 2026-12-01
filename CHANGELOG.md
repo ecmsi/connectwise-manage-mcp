@@ -23,6 +23,13 @@ original project's version number and is superseded.
   first match and, under `pipefail`, the writer died of SIGPIPE. Every pipeline in that step now
   reads its input to the end.
 
+### Security
+
+- Lockfile bump of `cross-spawn` 7.0.6 to 7.1.2 (reached through `@modelcontextprotocol/sdk`) for
+  [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), command injection on
+  Windows when spawning batch files. This server never spawns a process, so the path was not
+  reachable here; the production audit is clean again.
+
 ## [2.2.0] - 2026-11-25
 
 ### Added
