@@ -17,6 +17,8 @@ import {
   permissionsForTool,
   renderPermissionMatrixMarkdown,
   roleRecipe,
+  rowMatches,
+  SECURITY_ROW_FIELDS,
   type SecurityRow,
 } from "../permission-matrix.js";
 import { summarizePermissionReport } from "../tools/health.js";
@@ -126,6 +128,30 @@ describe("gap analysis against mySecurity rows", () => {
     expect(report.gaps).toEqual([]);
     expect(report.satisfied).toBe(report.checked);
     expect(report.tablesToAllow).toContain("Service / Priority");
+  });
+
+  it("matches live rows, whose *Name fields are codes and whose *Description fields are the screen names", () => {
+    // Shape observed on a live tenant on 2026-12-01: moduleName is the screen
+    // name but moduleFunctionName is a code such as "mgmt" or "entry".
+    const live: SecurityRow[] = [
+      { moduleName: "Companies", moduleDescription: "Companies", moduleFunctionName: "mgmt", moduleFunctionDescription: "Company Maintenance", inquireLevel: "All" },
+      { moduleName: "Companies", moduleDescription: "Companies", moduleFunctionName: "contact", moduleFunctionDescription: "Contacts", inquireLevel: "None" },
+      { moduleName: "Service Desk", moduleDescription: "Service Desk", moduleFunctionName: "entry", moduleFunctionDescription: "Service Tickets", inquireLevel: "My" },
+    ];
+    const report = findPermissionGaps(live, "read-only");
+    const byKey = new Map(report.gaps.map((g) => [`${g.module} > ${g.func}`, g]));
+    expect(byKey.has("Companies > Company Maintenance")).toBe(false);
+    expect(byKey.get("Companies > Contacts")?.have).toBe("None");
+    expect(byKey.get("Service Desk > Service Tickets")?.have).toBe("My");
+    // Candidates are reported by screen name, not code.
+    expect(byKey.get("Companies > Configurations")?.candidates).toEqual(["Company Maintenance", "Contacts"]);
+    // A row that carries only the code still does not match a screen name...
+    expect(rowMatches({ moduleName: "Companies", moduleFunctionName: "mgmt" }, "Companies", "Company Maintenance")).toBe(false);
+    // ...but one that carries only the screen name (older fixtures) does.
+    expect(rowMatches({ moduleName: "Companies", moduleFunctionName: "Company Maintenance" }, "Companies", "Company Maintenance")).toBe(true);
+    expect(SECURITY_ROW_FIELDS.split(",")).toEqual(
+      expect.arrayContaining(["moduleDescription", "moduleFunctionDescription", "inquireLevel"]),
+    );
   });
 
   it("flags My and None, names a missing row and lists candidates, and ignores punctuation and case", () => {

@@ -3,6 +3,18 @@
 Versions from 2.0.0 on are this project's own. The one earlier tag, `v1.4.0-ecmsi.1`, carried the
 original project's version number and is superseded.
 
+## [2.3.1] - 2026-12-01
+
+### Fixed
+
+- **The permission check reported every row as missing on a live tenant.** `GET /system/mySecurity`
+  returns the Security Roles screen names in `moduleDescription` and `moduleFunctionDescription`;
+  the `moduleFunctionName` field the check matched on is a short code (`mgmt`, `entry`). The fetch
+  now requests both, matching prefers the description and falls back to the name, candidates and
+  the `--rows` listing show screen names, and a test pins the live row shape. `cw_get_my_permissions`
+  and `scripts/check-permissions.mjs` now give the real answer; the 2.1.0 and 2.3.0 builds gave a
+  false "missing" for every row.
+
 ## [2.3.0] - 2026-11-30
 
 ### Added
