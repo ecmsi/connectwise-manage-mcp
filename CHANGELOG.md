@@ -3,6 +3,21 @@
 Versions from 2.0.0 on are this project's own. The one earlier tag, `v1.4.0-ecmsi.1`, carried the
 original project's version number and is superseded.
 
+## [2.4.0] - 2026-12-01
+
+### Added
+
+- **SSE keepalive for long tool calls behind a proxy.** `MCP_SSE_KEEPALIVE_SECONDS` (default `25`;
+  `0` disables) makes POST `/mcp` answer as `text/event-stream` and writes an SSE comment line
+  (`: keepalive`) every interval while a tool runs, so a reverse proxy with an idle timeout
+  (Cloudflare's proxy drops a response after 100 s without a byte from the origin) no longer cuts a
+  long search or a paged fetch. Comment lines are ignored by every SSE client, so no client changes.
+  Before 2.4.0 the server always answered a POST with one JSON body when the call ended; that is
+  still what `0` does, so rolling back is one variable. The timer is the MCP SDK's own
+  (`keepAliveMs`), armed per event stream and cleared when the stream ends, so `/health`, `401`,
+  `429` and JSON-RPC error answers stay plain JSON and audit lines on stderr are unchanged. The
+  stdio transport and the Cloudflare Workers variant are not affected.
+
 ## [2.3.2] - 2026-12-01
 
 ### Fixed

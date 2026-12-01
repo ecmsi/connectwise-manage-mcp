@@ -39,10 +39,10 @@ On the host, after a ConnectWise API member exists ([how to set one up](docs/API
 
 ```bash
 sudo mkdir -p /opt/mcp/connectwise && cd /opt/mcp/connectwise
-sudo curl -fsSLo compose.yml https://raw.githubusercontent.com/ecmsi/connectwise-manage-mcp/v2.3.2/docker-compose.yml
-sudo curl -fsSLo .env https://raw.githubusercontent.com/ecmsi/connectwise-manage-mcp/v2.3.2/.env.example && sudo chmod 600 .env
+sudo curl -fsSLo compose.yml https://raw.githubusercontent.com/ecmsi/connectwise-manage-mcp/v2.4.0/docker-compose.yml
+sudo curl -fsSLo .env https://raw.githubusercontent.com/ecmsi/connectwise-manage-mcp/v2.4.0/.env.example && sudo chmod 600 .env
 # edit .env: CW_MANAGE_* from the API member, MCP_BEARER_TOKEN from `openssl rand -hex 32`
-sudo docker compose pull && sudo docker compose up -d   # ghcr.io/ecmsi/connectwise-manage-mcp:2.3.2
+sudo docker compose pull && sudo docker compose up -d   # ghcr.io/ecmsi/connectwise-manage-mcp:2.4.0
 curl -s http://127.0.0.1:3101/health          # {"status":"ok"}
 ```
 
@@ -123,6 +123,7 @@ the original authors; [NOTICE](NOTICE) carries the attribution.
 | `MCP_ALLOW_INSECURE_DEV` | No | `1` starts HTTP with no authentication, bound to `127.0.0.1` only. Local development. |
 | `MCP_RATE_LIMIT_PER_MINUTE` | No | Requests per minute per client address on every path except `/health`. Default `120`; `0` disables. |
 | `MCP_TRUST_PROXY` | No | `1` when a reverse proxy sets `X-Forwarded-For`, so the rate limiter sees the real client. |
+| `MCP_SSE_KEEPALIVE_SECONDS` | No | Seconds between SSE comment lines written while a tool call runs over HTTP, so a proxy with an idle timeout (Cloudflare: 100 s) does not cut long calls. Default `25`; `0` disables it and answers each call with one JSON body instead of an event stream, as versions before 2.4.0 did. |
 | `AUTH_MODE` | No | `env` (default): ConnectWise credentials from `CW_MANAGE_*`. `gateway`: credentials arrive per request on `X-CW-*` headers; needs `MCP_S2S_SECRET`. |
 | `LOG_LEVEL` | No | `info` by default |
 
@@ -401,7 +402,7 @@ curl -s http://127.0.0.1:3101/health     # {"status":"ok"}
 ```
 
 To build the same image from a checkout instead,
-`docker build --target production -t ghcr.io/ecmsi/connectwise-manage-mcp:2.3.2 .` first. The
+`docker build --target production -t ghcr.io/ecmsi/connectwise-manage-mcp:2.4.0 .` first. The
 container refuses to start until `MCP_BEARER_TOKEN` (or another mechanism) is set, so the listener is
 never reachable unauthenticated. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers the rest: the Caddy
 site, client setup, operation, updates and troubleshooting.
