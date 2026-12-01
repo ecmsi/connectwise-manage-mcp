@@ -17,6 +17,12 @@ original project's version number and is superseded.
   keeps in read-only mode must say `readOnlyHint: true`, and nothing else may. A tool named like a
   read but annotated as a write, or the reverse, now fails the build.
 
+### Fixed
+
+- The CI container smoke test failed at random with exit code 141: `grep -q` closed its pipe on the
+  first match and, under `pipefail`, the writer died of SIGPIPE. Every pipeline in that step now
+  reads its input to the end.
+
 ## [2.2.0] - 2026-11-25
 
 ### Added
