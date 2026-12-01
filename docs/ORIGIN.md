@@ -34,6 +34,17 @@ sanitisation and SSRF guard, the interactive ticket card, the Entra OAuth routes
 Worker entry point. The Worker honours `CW_WRITE_MODE` from its binding and defaults to read-only
 like every other entry point.
 
+## Changes taken from the original since
+
+Nothing is pulled in automatically. A commit from the original repository is cherry-picked onto a
+branch, reviewed line by line (every added line, every new import, any `fetch`, environment or
+process access), adapted to this project's tool set and gate, and released under this project's
+own version.
+
+| Date | Original commit | What | Released as |
+|---|---|---|---|
+| 2026-11-30 | `58fea3c` (their 1.18.2) | `readOnlyHint` / `destructiveHint` annotations on every tool, shared constants in `src/tools/annotations.ts`, annotation test. Adapted for `cw_get_my_permissions` and tied to the write-mode gate by a test. | 2.3.0 |
+
 ## Verification at the point of divergence
 
 - `npm run check` on Windows 11, Node 26.13.1: lint, typecheck, build, 590 tests in 28 files, audit

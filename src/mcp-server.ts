@@ -40,6 +40,7 @@ import { registerAgreementTools } from "./tools/agreements.js";
 import { registerOpportunityTools } from "./tools/opportunities.js";
 import { registerFinanceProcurementTools } from "./tools/finance-procurement.js";
 import { registerProjectProcurementTools } from "./tools/project-procurement.js";
+import { READ_ONLY } from "./tools/annotations.js";
 
 export type { CwManageConfig, WriteMode };
 
@@ -133,7 +134,7 @@ export function createMcpServer(
   const server = new PolicyMcpServer(
     {
       name: "connectwise-manage-mcp",
-      version: "2.2.0",
+      version: "2.3.0",
     },
     {
       capabilities: {
@@ -160,6 +161,7 @@ export function createMcpServer(
       "cw_test_connection",
       "Test the connection to ConnectWise Manage.",
       {},
+      READ_ONLY,
       async () => ({
         content: [
           {

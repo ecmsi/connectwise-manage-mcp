@@ -2,6 +2,7 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CwManageClient } from "../api-client.js";
 import { findPermissionGaps, type PermissionReport, type SecurityRow } from "../permission-matrix.js";
+import { READ_ONLY } from "./annotations.js";
 
 const MY_SECURITY_PAGE_SIZE = 1000;
 
@@ -49,6 +50,7 @@ export function registerHealthTools(
     "cw_test_connection",
     "Test the connection to ConnectWise Manage by fetching system info. Returns API version and licensing details.",
     {},
+    READ_ONLY,
     async () => {
       const result = await client.get("/system/info");
       return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
@@ -68,6 +70,7 @@ export function registerHealthTools(
         .optional()
         .describe("Also return every permission row the member has (module, function, four levels). Default false."),
     },
+    READ_ONLY,
     async ({ writeMode: requested, includeRows }) => {
       const mode = requested ?? writeMode;
       const rows = await fetchMySecurity(client);

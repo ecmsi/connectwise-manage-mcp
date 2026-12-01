@@ -54,7 +54,10 @@ jobs:
             if curl -fsS http://127.0.0.1:3101/health >/dev/null 2>&1; then break; fi
             sleep 1
           done
-          curl -fsS http://127.0.0.1:3101/health | tee /dev/stderr | grep -q '"status":"ok"'
+          # Every pipeline below reads its input to the end: `grep -q` exits on the first
+          # match and, under pipefail, the writer dies of SIGPIPE (exit 141) at random.
+          health=$(curl -fsS http://127.0.0.1:3101/health); echo "$health" >&2
+          echo "$health" | grep '"status":"ok"' >/dev/null
           # No token: 401.
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3101/mcp \
             -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
@@ -65,10 +68,11 @@ jobs:
             -H "authorization: Bearer $TOKEN" \
             -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
-          echo "$body" | grep -q '"cw_search_tickets"'
-          if echo "$body" | grep -q '"cw_create_ticket"'; then echo "write tool listed in read-only mode" >&2; exit 1; fi
-          docker logs cwm 2>&1 | grep -q "Write mode: read-only"
-          if docker logs cwm 2>&1 | grep -q "$TOKEN"; then echo "token leaked to logs" >&2; exit 1; fi
+          echo "$body" | grep '"cw_search_tickets"' >/dev/null
+          if echo "$body" | grep '"cw_create_ticket"' >/dev/null; then echo "write tool listed in read-only mode" >&2; exit 1; fi
+          logs=$(docker logs cwm 2>&1)
+          echo "$logs" | grep "Write mode: read-only" >/dev/null
+          if echo "$logs" | grep "$TOKEN" >/dev/null; then echo "token leaked to logs" >&2; exit 1; fi
       - name: Permission check script ships in the image and loads
         run: |
           set -euo pipefail
@@ -77,7 +81,7 @@ jobs:
           out=$(docker run --rm connectwise-manage-mcp:ci node scripts/check-permissions.mjs 2>&1); code=$?
           set -e
           test "$code" = "2"
-          echo "$out" | grep -q "Missing CW_MANAGE_COMPANY_ID"
+          echo "$out" | grep "Missing CW_MANAGE_COMPANY_ID" >/dev/null
       - name: Refuses to start with no authentication configured
         run: |
           set -euo pipefail

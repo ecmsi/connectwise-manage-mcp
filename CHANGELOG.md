@@ -3,6 +3,33 @@
 Versions from 2.0.0 on are this project's own. The one earlier tag, `v1.4.0-ecmsi.1`, carried the
 original project's version number and is superseded.
 
+## [2.3.0] - 2026-11-30
+
+### Added
+
+- **Tool annotations on every tool.** Taken from the original project's commit `58fea3c` (their
+  1.18.2), reviewed line by line: every tool now advertises `readOnlyHint`, `destructiveHint`,
+  `idempotentHint` and `openWorldHint` from the shared constants in `src/tools/annotations.ts`, so
+  clients no longer have to treat a read tool as a possible write. 64 tools are read-only, 12 writes
+  are additive (creates, notes, additions) and 14 are destructive (updates, deletes, bundling, closing
+  an adjustment, and `cw_create_time_entry`, which may patch ticket email flags).
+- A test asserts the annotations agree with the write-mode gate on every tool: anything the gate
+  keeps in read-only mode must say `readOnlyHint: true`, and nothing else may. A tool named like a
+  read but annotated as a write, or the reverse, now fails the build.
+
+### Fixed
+
+- The CI container smoke test failed at random with exit code 141: `grep -q` closed its pipe on the
+  first match and, under `pipefail`, the writer died of SIGPIPE. Every pipeline in that step now
+  reads its input to the end.
+
+### Security
+
+- Lockfile bump of `cross-spawn` 7.0.6 to 7.1.2 (reached through `@modelcontextprotocol/sdk`) for
+  [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), command injection on
+  Windows when spawning batch files. This server never spawns a process, so the path was not
+  reachable here; the production audit is clean again.
+
 ## [2.2.0] - 2026-11-25
 
 ### Added
