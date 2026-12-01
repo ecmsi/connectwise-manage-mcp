@@ -134,7 +134,7 @@ export function createMcpServer(
   const server = new PolicyMcpServer(
     {
       name: "connectwise-manage-mcp",
-      version: "2.3.0",
+      version: "2.3.1",
     },
     {
       capabilities: {

@@ -317,16 +317,42 @@ export function roleRecipe(mode: "read-only" | "write"): RoleRecipeRow[] {
   );
 }
 
-/** One row of GET /system/mySecurity (or /system/securityRoles/{id}/settings). */
+/**
+ * One row of GET /system/mySecurity (or /system/securityRoles/{id}/settings).
+ *
+ * The *Description fields carry the names shown on the Security Roles screen
+ * ("Companies", "Company Maintenance"); the *Name fields are short codes
+ * ("Companies", "mgmt"). Live tenants return both; the matrix is written in
+ * screen names, so matching prefers the description and falls back to the
+ * name for rows (or fixtures) that only carry one.
+ */
 export interface SecurityRow {
   moduleName?: string | null;
   moduleIdentifier?: string | null;
+  moduleDescription?: string | null;
   moduleFunctionName?: string | null;
   moduleFunctionIdentifier?: string | null;
+  moduleFunctionDescription?: string | null;
   addLevel?: string | null;
   editLevel?: string | null;
   deleteLevel?: string | null;
   inquireLevel?: string | null;
+}
+
+/** The fields to request so a row carries both the screen names and the codes. */
+export const SECURITY_ROW_FIELDS =
+  "moduleName,moduleIdentifier,moduleDescription,moduleFunctionName,moduleFunctionIdentifier,moduleFunctionDescription,addLevel,editLevel,deleteLevel,inquireLevel";
+
+/** True when the row is the given module > function, by screen name or by code. */
+export function rowMatches(row: SecurityRow, module: string, func: string): boolean {
+  const moduleOk = [row.moduleDescription, row.moduleName].some((v) => v && norm(v) === norm(module));
+  if (!moduleOk) return false;
+  return [row.moduleFunctionDescription, row.moduleFunctionName].some((v) => v && norm(v) === norm(func));
+}
+
+/** The row's screen name for a function, falling back to its code. */
+export function rowFunctionLabel(row: SecurityRow): string {
+  return row.moduleFunctionDescription || row.moduleFunctionName || "";
 }
 
 export interface PermissionGap {
@@ -362,7 +388,7 @@ export function findPermissionGaps(rows: SecurityRow[], mode: "read-only" | "wri
   const tables = new Set<string>();
   for (const r of recipe) {
     for (const t of r.tables) tables.add(t);
-    const match = rows.find((x) => norm(x.moduleName) === norm(r.module) && norm(x.moduleFunctionName) === norm(r.func));
+    const match = rows.find((x) => rowMatches(x, r.module, r.func));
     const levels: Array<[PermissionLevel, boolean, string | null | undefined]> = [
       ["Add", r.add, match?.addLevel],
       ["Edit", r.edit, match?.editLevel],
@@ -385,8 +411,8 @@ export function findPermissionGaps(rows: SecurityRow[], mode: "read-only" | "wri
       };
       if (!match) {
         gap.candidates = rows
-          .filter((x) => norm(x.moduleName) === norm(r.module))
-          .map((x) => x.moduleFunctionName ?? "")
+          .filter((x) => [x.moduleDescription, x.moduleName].some((v) => v && norm(v) === norm(r.module)))
+          .map(rowFunctionLabel)
           .filter(Boolean)
           .slice(0, 40);
       }

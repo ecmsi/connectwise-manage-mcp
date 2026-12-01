@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CwManageClient } from "../api-client.js";
-import { findPermissionGaps, type PermissionReport, type SecurityRow } from "../permission-matrix.js";
+import {
+  findPermissionGaps,
+  rowFunctionLabel,
+  SECURITY_ROW_FIELDS,
+  type PermissionReport,
+  type SecurityRow,
+} from "../permission-matrix.js";
 import { READ_ONLY } from "./annotations.js";
 
 const MY_SECURITY_PAGE_SIZE = 1000;
@@ -13,7 +19,7 @@ export async function fetchMySecurity(client: CwManageClient): Promise<SecurityR
     const batch = await client.get<SecurityRow[]>("/system/mySecurity", {
       page,
       pageSize: MY_SECURITY_PAGE_SIZE,
-      fields: "moduleName,moduleIdentifier,moduleFunctionName,moduleFunctionIdentifier,addLevel,editLevel,deleteLevel,inquireLevel",
+      fields: SECURITY_ROW_FIELDS,
     });
     if (!Array.isArray(batch) || batch.length === 0) break;
     rows.push(...batch);
@@ -78,8 +84,9 @@ export function registerHealthTools(
       const structuredContent: Record<string, unknown> = { ...report, rowCount: rows.length };
       if (includeRows) {
         structuredContent.rows = rows.map((r) => ({
-          module: r.moduleName,
-          func: r.moduleFunctionName,
+          module: r.moduleDescription || r.moduleName,
+          func: rowFunctionLabel(r),
+          code: r.moduleFunctionName,
           add: r.addLevel,
           edit: r.editLevel,
           delete: r.deleteLevel,

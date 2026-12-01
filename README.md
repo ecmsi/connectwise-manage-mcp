@@ -39,10 +39,10 @@ On the host, after a ConnectWise API member exists ([how to set one up](docs/API
 
 ```bash
 sudo mkdir -p /opt/mcp/connectwise && cd /opt/mcp/connectwise
-sudo curl -fsSLo compose.yml https://raw.githubusercontent.com/ecmsi/connectwise-manage-mcp/v2.3.0/docker-compose.yml
-sudo curl -fsSLo .env https://raw.githubusercontent.com/ecmsi/connectwise-manage-mcp/v2.3.0/.env.example && sudo chmod 600 .env
+sudo curl -fsSLo compose.yml https://raw.githubusercontent.com/ecmsi/connectwise-manage-mcp/v2.3.1/docker-compose.yml
+sudo curl -fsSLo .env https://raw.githubusercontent.com/ecmsi/connectwise-manage-mcp/v2.3.1/.env.example && sudo chmod 600 .env
 # edit .env: CW_MANAGE_* from the API member, MCP_BEARER_TOKEN from `openssl rand -hex 32`
-sudo docker compose pull && sudo docker compose up -d   # ghcr.io/ecmsi/connectwise-manage-mcp:2.3.0
+sudo docker compose pull && sudo docker compose up -d   # ghcr.io/ecmsi/connectwise-manage-mcp:2.3.1
 curl -s http://127.0.0.1:3101/health          # {"status":"ok"}
 ```
 
@@ -401,7 +401,7 @@ curl -s http://127.0.0.1:3101/health     # {"status":"ok"}
 ```
 
 To build the same image from a checkout instead,
-`docker build --target production -t ghcr.io/ecmsi/connectwise-manage-mcp:2.3.0 .` first. The
+`docker build --target production -t ghcr.io/ecmsi/connectwise-manage-mcp:2.3.1 .` first. The
 container refuses to start until `MCP_BEARER_TOKEN` (or another mechanism) is set, so the listener is
 never reachable unauthenticated. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers the rest: the Caddy
 site, client setup, operation, updates and troubleshooting.

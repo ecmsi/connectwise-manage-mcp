@@ -37,7 +37,7 @@ const report = findPermissionGaps(rows, mode);
 if (showRows) {
   console.log("module | function | add | edit | delete | inquire");
   for (const r of rows) {
-    console.log(`${r.moduleName} | ${r.moduleFunctionName} | ${r.addLevel} | ${r.editLevel} | ${r.deleteLevel} | ${r.inquireLevel}`);
+    console.log(`${r.moduleDescription || r.moduleName} | ${r.moduleFunctionDescription || r.moduleFunctionName} | ${r.addLevel} | ${r.editLevel} | ${r.deleteLevel} | ${r.inquireLevel}`);
   }
   console.log("");
 }
