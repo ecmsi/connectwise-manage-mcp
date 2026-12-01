@@ -3,6 +3,16 @@
 Versions from 2.0.0 on are this project's own. The one earlier tag, `v1.4.0-ecmsi.1`, carried the
 original project's version number and is superseded.
 
+## [2.3.2] - 2026-12-01
+
+### Fixed
+
+- **Two false gaps on a live tenant after 2.3.1.** The API files Agreements under a module of its
+  own and Resource Scheduling under "Scheduling and Resources", while the Security Roles screen (and
+  the matrix) list them under Finance and Service Desk. A module alias table in the matcher now maps
+  each screen heading to the API module names that feed it, so `cw_get_my_permissions` reports a
+  complete read-only role as complete. Verified against a 2025.1 cloud tenant: 21 of 21.
+
 ## [2.3.1] - 2026-12-01
 
 ### Fixed

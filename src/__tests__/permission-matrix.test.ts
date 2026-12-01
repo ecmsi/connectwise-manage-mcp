@@ -145,6 +145,18 @@ describe("gap analysis against mySecurity rows", () => {
     expect(byKey.get("Service Desk > Service Tickets")?.have).toBe("My");
     // Candidates are reported by screen name, not code.
     expect(byKey.get("Companies > Configurations")?.candidates).toEqual(["Company Maintenance", "Contacts"]);
+    // Rows the API files under modules of its own still match their screen module.
+    const odd: SecurityRow[] = [
+      { moduleName: "Agreements", moduleDescription: "Agreements", moduleFunctionName: "entry", moduleFunctionDescription: "Agreements", inquireLevel: "All" },
+      { moduleName: "Schedule", moduleDescription: "Scheduling and Resources", moduleFunctionName: "entry", moduleFunctionDescription: "Resource Scheduling", inquireLevel: "All" },
+      { moduleName: "Finance", moduleDescription: "Invoicing and Finance", moduleFunctionName: "entry", moduleFunctionDescription: "Invoicing", inquireLevel: "All" },
+    ];
+    const oddGaps = findPermissionGaps(odd, "read-only").gaps.map((g) => `${g.module} > ${g.func}`);
+    expect(oddGaps).not.toContain("Finance > Agreements");
+    expect(oddGaps).not.toContain("Service Desk > Resource Scheduling");
+    expect(oddGaps).not.toContain("Finance > Invoicing");
+    // ...and an "Agreements" function under the wrong screen module does not.
+    expect(rowMatches(odd[0], "Procurement", "Agreements")).toBe(false);
     // A row that carries only the code still does not match a screen name...
     expect(rowMatches({ moduleName: "Companies", moduleFunctionName: "mgmt" }, "Companies", "Company Maintenance")).toBe(false);
     // ...but one that carries only the screen name (older fixtures) does.
@@ -152,6 +164,46 @@ describe("gap analysis against mySecurity rows", () => {
     expect(SECURITY_ROW_FIELDS.split(",")).toEqual(
       expect.arrayContaining(["moduleDescription", "moduleFunctionDescription", "inquireLevel"]),
     );
+  });
+
+  it("accepts a complete read-only role as returned by a 2025.1 cloud tenant", () => {
+    // Snapshot of the rows a read-only API member had at Inquire=All on
+    // 2026-12-01, in the API's own module vocabulary (moduleDescription).
+    const at = (module: string, func: string): SecurityRow => ({
+      moduleDescription: module,
+      moduleFunctionDescription: func,
+      addLevel: "None",
+      editLevel: "None",
+      deleteLevel: "None",
+      inquireLevel: "All",
+    });
+    const live: SecurityRow[] = [
+      at("Project Management", "Project Headers"),
+      at("Project Management", "Project Tickets"),
+      at("Companies and Contacts", "Configurations"),
+      at("Companies and Contacts", "Company Maintenance"),
+      at("Companies and Contacts", "CRM/Sales Activities"),
+      at("Companies and Contacts", "Contacts"),
+      at("Sales Opportunities", "Opportunity"),
+      at("Sales Opportunities", "Closed Opportunity"),
+      at("Sales Opportunities", "Opportunity Finance"),
+      at("Sales Opportunities", "Sales Orders"),
+      at("Service Tickets", "Service Tickets"),
+      at("Scheduling and Resources", "Resource Scheduling"),
+      at("Time Entry", "Time Entry"),
+      at("Invoicing and Finance", "Invoicing"),
+      at("Agreements", "Agreements"),
+      at("Procurement", "Purchase Orders"),
+      at("Procurement", "Inventory Adjustments"),
+      at("Procurement", "Products"),
+      at("Procurement", "Product Catalog"),
+      at("System Setup and Security", "Member Maintenance"),
+      at("System Setup and Security", "Table Setup"),
+    ];
+    const report = findPermissionGaps(live, "read-only");
+    expect(report.gaps).toEqual([]);
+    expect(report.satisfied).toBe(report.checked);
+    expect(report.checked).toBe(21);
   });
 
   it("flags My and None, names a missing row and lists candidates, and ignores punctuation and case", () => {

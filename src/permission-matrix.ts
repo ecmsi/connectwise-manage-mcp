@@ -343,10 +343,35 @@ export interface SecurityRow {
 export const SECURITY_ROW_FIELDS =
   "moduleName,moduleIdentifier,moduleDescription,moduleFunctionName,moduleFunctionIdentifier,moduleFunctionDescription,addLevel,editLevel,deleteLevel,inquireLevel";
 
+/**
+ * API module names that feed each module heading on the Security Roles
+ * screen. The screen groups rows under short headings ("Finance"); the API
+ * reports a longer description per row ("Invoicing and Finance") and files a
+ * few rows under modules of their own: Agreements is its own API module but
+ * sits under Finance on the screen, and Resource Scheduling is "Scheduling
+ * and Resources" in the API but under Service Desk on the screen. Observed
+ * on a 2025.1 cloud tenant; names are compared case- and punctuation-insensitively.
+ */
+export const MODULE_ALIASES: Record<string, string[]> = {
+  Companies: ["Companies and Contacts"],
+  "Service Desk": ["Service Tickets", "Scheduling and Resources", "Schedule"],
+  Project: ["Project Management"],
+  "Time & Expense": ["Time Entry", "Expense"],
+  Sales: ["Sales Opportunities"],
+  Finance: ["Invoicing and Finance", "Agreements"],
+  Procurement: [],
+  System: ["System Setup and Security"],
+};
+
+/** True when the row belongs to the given screen module, by description, name or alias. */
+export function rowInModule(row: SecurityRow, module: string): boolean {
+  const accepted = new Set([module, ...(MODULE_ALIASES[module] ?? [])].map(norm));
+  return [row.moduleDescription, row.moduleName].some((v) => v && accepted.has(norm(v)));
+}
+
 /** True when the row is the given module > function, by screen name or by code. */
 export function rowMatches(row: SecurityRow, module: string, func: string): boolean {
-  const moduleOk = [row.moduleDescription, row.moduleName].some((v) => v && norm(v) === norm(module));
-  if (!moduleOk) return false;
+  if (!rowInModule(row, module)) return false;
   return [row.moduleFunctionDescription, row.moduleFunctionName].some((v) => v && norm(v) === norm(func));
 }
 
@@ -411,7 +436,7 @@ export function findPermissionGaps(rows: SecurityRow[], mode: "read-only" | "wri
       };
       if (!match) {
         gap.candidates = rows
-          .filter((x) => [x.moduleDescription, x.moduleName].some((v) => v && norm(v) === norm(r.module)))
+          .filter((x) => rowInModule(x, r.module))
           .map(rowFunctionLabel)
           .filter(Boolean)
           .slice(0, 40);
