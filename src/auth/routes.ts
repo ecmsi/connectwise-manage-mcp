@@ -208,11 +208,15 @@ export async function handleToken(
   params.set("client_id", config.clientId);
   params.delete("resource");
 
-  // If scope is present (e.g. sent by Claude.ai), replace it with our API scope
+  // If scope is present (e.g. sent by Claude.ai), replace it with our API scope.
+  // The client and the API are the same app registration, so the resource must
+  // be named by its GUID here: with the api:// identifier URI, Azure AD rejects
+  // a refresh with AADSTS90009 ("requesting a token for itself") and the client
+  // is sent back to sign in every hour.
   if (params.has("scope")) {
     params.set(
       "scope",
-      `api://${config.clientId}/access_as_user openid profile email offline_access`,
+      `${config.clientId}/access_as_user openid profile email offline_access`,
     );
   }
 
