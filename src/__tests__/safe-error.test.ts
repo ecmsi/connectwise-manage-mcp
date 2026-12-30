@@ -625,6 +625,8 @@ describe("token exchange logging", () => {
       event: "token_exchange_rejected",
       status: 400,
       error: "invalid_grant",
+      grant: "authorization_code",
+      scope_sent: false,
     });
   });
 
@@ -660,6 +662,31 @@ describe("token exchange logging", () => {
 
     const sent = new URLSearchParams(String(fetchMock.mock.calls[0][1].body));
     expect(sent.get("scope")).toBe("client-guid/access_as_user openid profile email offline_access");
+  });
+
+  it("adds the GUID scope to a refresh that carries no scope", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response(JSON.stringify({ access_token: "t" }), 200));
+    vi.stubGlobal("fetch", fetchMock);
+    const req = new EventEmitter() as unknown as IncomingMessage;
+    queueMicrotask(() => {
+      (req as unknown as EventEmitter).emit("data", Buffer.from("grant_type=refresh_token&refresh_token=r"));
+      (req as unknown as EventEmitter).emit("end");
+    });
+
+    await handleToken(req, tokenResponse().res, config);
+
+    const sent = new URLSearchParams(String(fetchMock.mock.calls[0][1].body));
+    expect(sent.get("scope")).toBe("client-guid/access_as_user openid profile email offline_access");
+  });
+
+  it("leaves a code exchange without a scope as it is", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response(JSON.stringify({ access_token: "t" }), 200));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await handleToken(tokenRequest(), tokenResponse().res, config);
+
+    const sent = new URLSearchParams(String(fetchMock.mock.calls[0][1].body));
+    expect(sent.has("scope")).toBe(false);
   });
 
   it("logs no body when Azure answers with something that is not JSON", async () => {
