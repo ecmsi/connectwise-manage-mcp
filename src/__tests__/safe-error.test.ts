@@ -644,6 +644,24 @@ describe("token exchange logging", () => {
     expect(output).not.toContain("SECRET-AUTH-CODE");
   });
 
+  it("names the API by its GUID, not api://, when a refresh carries a scope", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response(JSON.stringify({ access_token: "t" }), 200));
+    vi.stubGlobal("fetch", fetchMock);
+    const req = new EventEmitter() as unknown as IncomingMessage;
+    queueMicrotask(() => {
+      (req as unknown as EventEmitter).emit(
+        "data",
+        Buffer.from("grant_type=refresh_token&refresh_token=r&scope=anything"),
+      );
+      (req as unknown as EventEmitter).emit("end");
+    });
+
+    await handleToken(req, tokenResponse().res, config);
+
+    const sent = new URLSearchParams(String(fetchMock.mock.calls[0][1].body));
+    expect(sent.get("scope")).toBe("client-guid/access_as_user openid profile email offline_access");
+  });
+
   it("logs no body when Azure answers with something that is not JSON", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(AZURE_BODY_SECRET, 500, "text/html")));
 

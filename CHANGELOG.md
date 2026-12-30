@@ -3,6 +3,16 @@
 Versions from 2.0.0 on are this project's own. The one earlier tag, `v1.4.0-ecmsi.1`, carried the
 original project's version number and is superseded.
 
+## [2.5.1] - 2026-12-30
+
+### Fixed
+
+- **Token refresh with Entra sign-in.** `POST /token` now names the API scope by the client GUID
+  (`<client-id>/access_as_user`) instead of the `api://` identifier URI. The client and the API
+  are the same app registration, and Entra rejects a refresh that names itself by identifier URI
+  with `AADSTS90009`, so every refresh failed and clients were sent back to sign in about once an
+  hour. `/authorize` and the discovery documents are unchanged.
+
 ## [2.5.0] - 2026-12-28
 
 ### Added
