@@ -3,6 +3,21 @@
 Versions from 2.0.0 on are this project's own. The one earlier tag, `v1.4.0-ecmsi.1`, carried the
 original project's version number and is superseded.
 
+## [2.5.2] - 2026-12-30
+
+### Fixed
+
+- **Token refresh with Entra sign-in, second part.** The 2.5.1 fix only rewrote a scope the client
+  sent. A refresh that carries no scope was left alone, and Entra still answered `AADSTS90009` and clients were
+  still sent back to sign in about once an hour. `POST /token` now adds the GUID scope
+  (`<client-id>/access_as_user`) to every refresh.
+
+### Changed
+
+- The `token_exchange_rejected` log line now also carries `grant` (`authorization_code`,
+  `refresh_token` or `other`) and `scope_sent` (true or false), so a rejected sign-in can be told
+  from a rejected refresh. Still no Entra text, codes or tokens.
+
 ## [2.5.1] - 2026-12-30
 
 ### Fixed

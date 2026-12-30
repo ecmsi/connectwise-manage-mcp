@@ -208,12 +208,15 @@ export async function handleToken(
   params.set("client_id", config.clientId);
   params.delete("resource");
 
-  // If scope is present (e.g. sent by Claude.ai), replace it with our API scope.
+  // Name our API scope ourselves: replace whatever scope the client sent, and
+  // on a refresh add one even when the client sent none.
   // The client and the API are the same app registration, so the resource must
-  // be named by its GUID here: with the api:// identifier URI, Azure AD rejects
-  // a refresh with AADSTS90009 ("requesting a token for itself") and the client
-  // is sent back to sign in every hour.
-  if (params.has("scope")) {
+  // be named by its GUID here. With the api:// identifier URI, or with no scope
+  // on a refresh, Azure AD answers AADSTS90009 ("requesting a token for
+  // itself") and the client is sent back to sign in every hour.
+  const grantType = params.get("grant_type");
+  const scopeSent = params.has("scope");
+  if (scopeSent || grantType === "refresh_token") {
     params.set(
       "scope",
       `${config.clientId}/access_as_user openid profile email offline_access`,
@@ -248,6 +251,12 @@ export async function handleToken(
           event: "token_exchange_rejected",
           status: azureRes.status,
           error: safeOAuthErrorCode(sanitized.error),
+          // Fixed words only, never the client's own text.
+          grant:
+            grantType === "refresh_token" || grantType === "authorization_code"
+              ? grantType
+              : "other",
+          scope_sent: scopeSent,
         }),
       );
       res.writeHead(azureRes.status, { "Content-Type": "application/json" });
